@@ -1,0 +1,28 @@
+components:
+  parameters:
+    CorrelationIdHeader:
+      name: x-correlation-id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Correlation id propagated across services
+
+    RequestIdHeader:
+      name: x-request-id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Optional request id
+
+  headers:
+    CorrelationId:
+      schema:
+        type: string
+      description: Correlation id propagated across services
+
+    RequestId:
+      schema:
+        type: string
+      description: Optional request id

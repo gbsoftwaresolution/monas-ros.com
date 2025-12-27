@@ -1,0 +1,656 @@
+openapi: 3.1.0
+info:
+  title: monas-ros order-service
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /readyz:
+    get:
+      summary: Readiness check
+      responses:
+        '200':
+          description: OK
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        '200':
+          description: OK
+
+  /orders:
+    post:
+      summary: Create a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrder'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}:
+    get:
+      summary: Get order by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+    patch:
+      summary: Patch a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchOrder'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/lines:
+    post:
+      summary: Add line to a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOrderLine'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/lines/{lineId}:
+    patch:
+      summary: Patch a line on a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: lineId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchOrderLine'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+    delete:
+      summary: Delete a line from a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: lineId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/lines/{lineId}/modifiers:
+    post:
+      summary: Add modifier to a DRAFT order line
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: lineId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOrderLineModifier'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/lines/{lineId}/modifiers/{modifierId}:
+    patch:
+      summary: Patch modifier on a DRAFT order line
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: lineId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: modifierId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchOrderLineModifier'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+    delete:
+      summary: Delete modifier from a DRAFT order line
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: lineId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: modifierId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/discounts:
+    post:
+      summary: Add manual discount to a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOrderDiscount'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/discounts/{discountId}:
+    delete:
+      summary: Delete discount from a DRAFT order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: discountId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/place:
+    post:
+      summary: Place order (DRAFT -> PLACED)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/pay:
+    post:
+      summary: Mark order paid (PLACED -> PAID)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayOrder'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+
+  /orders/{id}/cancel:
+    post:
+      summary: Cancel order (DRAFT/PLACED -> CANCELED)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrder'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBundle'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CreateOrder:
+      type: object
+      required: [channel, currency]
+      properties:
+        channel:
+          type: string
+          enum: [POS, ONLINE, KIOSK]
+        currency:
+          type: string
+        customerName:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    PatchOrder:
+      type: object
+      properties:
+        customerName:
+          type: string
+        notes:
+          type: string
+
+    AddOrderLine:
+      type: object
+      required: [itemId, itemName, qty]
+      properties:
+        itemId:
+          type: string
+        itemName:
+          type: string
+        qty:
+          type: integer
+          minimum: 1
+
+    PatchOrderLine:
+      type: object
+      properties:
+        qty:
+          type: integer
+          minimum: 1
+
+    AddOrderLineModifier:
+      type: object
+      required: [modifierId, modifierName, qty]
+      properties:
+        modifierId:
+          type: string
+        modifierName:
+          type: string
+        qty:
+          type: integer
+          minimum: 1
+
+    PatchOrderLineModifier:
+      type: object
+      properties:
+        qty:
+          type: integer
+          minimum: 1
+
+    AddOrderDiscount:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [PERCENT, AMOUNT]
+        value:
+          type: string
+        reason:
+          type: string
+          nullable: true
+
+    PayOrder:
+      type: object
+      required: [paymentIntentId]
+      properties:
+        paymentIntentId:
+          type: string
+
+    CancelOrder:
+      type: object
+      properties:
+        reason:
+          type: string
+
+    OrderBundle:
+      type: object
+      required: [order, lines, discounts]
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        discounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderDiscount'
+
+    Order:
+      type: object
+      required:
+        [
+          id,
+          tenantId,
+          outletId,
+          channel,
+          status,
+          currency,
+          subtotal,
+          discountsTotal,
+          taxTotal,
+          grandTotal,
+        ]
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: string
+        outletId:
+          type: string
+        channel:
+          type: string
+        status:
+          type: string
+        currency:
+          type: string
+        customerName:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        subtotal:
+          type: string
+        discountsTotal:
+          type: string
+        taxTotal:
+          type: string
+        grandTotal:
+          type: string
+
+    OrderLine:
+      type: object
+      required:
+        [id, orderId, itemId, itemNameSnapshot, qty, unitPriceSnapshot, lineTotal, modifiers]
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        itemId:
+          type: string
+        itemNameSnapshot:
+          type: string
+        qty:
+          type: integer
+        unitPriceSnapshot:
+          type: string
+        lineTotal:
+          type: string
+        modifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLineModifier'
+
+    OrderLineModifier:
+      type: object
+      required:
+        [id, orderLineId, modifierId, modifierNameSnapshot, qty, unitPriceSnapshot, lineTotal]
+      properties:
+        id:
+          type: string
+        orderLineId:
+          type: string
+        modifierId:
+          type: string
+        modifierNameSnapshot:
+          type: string
+        qty:
+          type: integer
+        unitPriceSnapshot:
+          type: string
+        lineTotal:
+          type: string
+
+    OrderDiscount:
+      type: object
+      required: [id, orderId, type, value, amountApplied]
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        type:
+          type: string
+          enum: [PERCENT, AMOUNT]
+        value:
+          type: string
+        reason:
+          type: string
+          nullable: true
+        approvedByUserId:
+          type: string
+          nullable: true
+        amountApplied:
+          type: string

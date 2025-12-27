@@ -1,0 +1,202 @@
+openapi: 3.1.0
+info:
+  title: invoicing-tax-service
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /readyz:
+    get:
+      summary: Readiness check
+      responses:
+        '200':
+          description: OK
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        '200':
+          description: OK
+
+  /invoices/issue:
+    post:
+      summary: Issue invoice from PAID order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueInvoice'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceBundle'
+
+  /invoices/{id}/void:
+    post:
+      summary: Void an ISSUED invoice
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidInvoice'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceBundle'
+
+  /invoices/{id}:
+    get:
+      summary: Get invoice by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceBundle'
+
+  /invoices:
+    get:
+      summary: List invoices by outlet/date range
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: from
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: to
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListInvoicesResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    IssueInvoice:
+      type: object
+      required: [orderId]
+      properties:
+        orderId:
+          type: string
+
+    VoidInvoice:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+
+    Invoice:
+      type: object
+      properties:
+        id: { type: string }
+        tenantId: { type: string }
+        outletId: { type: string }
+        orderId: { type: string }
+        invoiceNumber: { type: string }
+        invoiceDate: { type: string, format: date-time }
+        currency: { type: string }
+        subtotal: { type: string }
+        taxTotal: { type: string }
+        grandTotal: { type: string }
+        status: { type: string, enum: [ISSUED, VOIDED] }
+        country: { type: string }
+        fiscalSnapshot: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    InvoiceLine:
+      type: object
+      properties:
+        id: { type: string }
+        invoiceId: { type: string }
+        itemNameSnapshot: { type: string }
+        qty: { type: string }
+        unitPriceSnapshot: { type: string }
+        lineTotal: { type: string }
+
+    InvoiceTaxLine:
+      type: object
+      properties:
+        id: { type: string }
+        invoiceId: { type: string }
+        taxType: { type: string, enum: [VAT, GST] }
+        taxRate: { type: string }
+        taxableAmount: { type: string }
+        taxAmount: { type: string }
+
+    InvoiceBundle:
+      type: object
+      required: [invoice, lines, taxLines]
+      properties:
+        invoice:
+          $ref: '#/components/schemas/Invoice'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+        taxLines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceTaxLine'
+
+    ListInvoicesResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'

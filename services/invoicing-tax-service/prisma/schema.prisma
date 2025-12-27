@@ -1,0 +1,110 @@
+// services/invoicing-tax-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  ISSUED
+  VOIDED
+}
+
+enum InvoiceTaxType {
+  VAT
+  GST
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  tenantId       String
+  outletId       String
+  orderId        String
+  invoiceNumber  String
+  invoiceDate    DateTime
+  currency       String
+  subtotal       Decimal
+  taxTotal       Decimal
+  grandTotal     Decimal
+  status         InvoiceStatus @default(ISSUED)
+  country        String
+  fiscalSnapshot Json
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  lines    InvoiceLine[]
+  taxLines InvoiceTaxLine[]
+
+  @@unique([tenantId, outletId, orderId])
+  @@unique([tenantId, outletId, invoiceNumber])
+  @@index([tenantId, outletId, invoiceDate])
+  @@index([tenantId, outletId, status, updatedAt])
+  @@index([tenantId, outletId, orderId])
+  @@index([tenantId, outletId, country, invoiceDate])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id                String  @id @default(uuid())
+  invoiceId         String
+  itemNameSnapshot  String
+  qty               Decimal
+  unitPriceSnapshot Decimal
+  lineTotal         Decimal
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+model InvoiceTaxLine {
+  id            String         @id @default(uuid())
+  invoiceId     String
+  taxType       InvoiceTaxType
+  taxRate       Decimal
+  taxableAmount Decimal
+  taxAmount     Decimal
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([invoiceId, taxType])
+  @@map("invoice_tax_lines")
+}
+
+model InvoiceNumberSeries {
+  id         String   @id @default(uuid())
+  tenantId   String
+  outletId   String
+  prefix     String
+  nextNumber Int      @default(1)
+  fiscalYear Int
+  country    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([tenantId, outletId, country, fiscalYear, prefix])
+  @@index([tenantId, outletId, country, fiscalYear])
+  @@map("invoice_number_series")
+}
+
+model InvoiceIssueIdempotencyKey {
+  id        String   @id
+  tenantId  String
+  outletId  String
+  route     String
+  key       String
+  orderId   String
+  invoiceId String
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, outletId, route, key])
+  @@index([invoiceId])
+  @@map("invoice_issue_idempotency_keys")
+}

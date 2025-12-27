@@ -1,0 +1,101 @@
+// services/kitchen-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum KitchenTicketStatus {
+  NEW
+  IN_PROGRESS
+  READY
+  COMPLETED
+  CANCELED
+}
+
+enum KitchenTicketItemStatus {
+  QUEUED
+  COOKING
+  READY
+  SERVED
+}
+
+enum KitchenStationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model KitchenStation {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+  name     String
+  status   KitchenStationStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tickets KitchenTicket[]
+
+  @@index([tenantId, outletId])
+  @@unique([tenantId, outletId, name])
+  @@map("kitchen_stations")
+}
+
+model KitchenTicket {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  orderId              String
+  orderNumberSnapshot  String?
+
+  status KitchenTicketStatus @default(NEW)
+  notes  String?
+
+  stationId String?
+
+  startedAt   DateTime?
+  readyAt     DateTime?
+  completedAt DateTime?
+  canceledAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  station KitchenStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  items   KitchenTicketItem[]
+
+  @@index([tenantId, outletId, status])
+  @@index([tenantId, outletId, createdAt])
+  @@index([outletId, status, createdAt])
+  @@map("kitchen_tickets")
+}
+
+model KitchenTicketItem {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  ticketId          String
+  itemId            String
+  itemNameSnapshot  String
+  qty               Int
+  modifiersSnapshot Json?
+  status            KitchenTicketItemStatus @default(QUEUED)
+  sortOrder         Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ticket KitchenTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([tenantId, outletId])
+  @@map("kitchen_ticket_items")
+}

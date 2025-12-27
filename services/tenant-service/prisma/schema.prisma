@@ -1,0 +1,94 @@
+// services/tenant-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum OutletStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum TaxRegime {
+  VAT
+  GST
+}
+
+model Tenant {
+  id        String       @id @default(uuid())
+  name      String
+  country   String
+  currency  String
+  timezone  String
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  brands      Brand[]
+  outlets     Outlet[]
+  legalEntities LegalEntity[]
+
+  @@map("tenancy_tenants")
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  outlets Outlet[]
+
+  @@index([tenantId])
+  @@map("tenancy_brands")
+}
+
+model Outlet {
+  id        String      @id @default(uuid())
+  tenantId  String
+  brandId   String
+  name      String
+  country   String
+  timezone  String
+  currency  String
+  taxRegime TaxRegime
+  status    OutletStatus @default(ACTIVE)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  brand  Brand  @relation(fields: [brandId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([brandId])
+  @@map("tenancy_outlets")
+}
+
+model LegalEntity {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  name               String
+  registrationNumber String?
+  country            String
+  taxNumber          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("tenancy_legal_entities")
+}

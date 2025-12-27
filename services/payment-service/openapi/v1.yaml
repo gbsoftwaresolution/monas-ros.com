@@ -1,0 +1,170 @@
+openapi: 3.1.0
+info:
+  title: payment-service
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /readyz:
+    get:
+      summary: Readiness check
+      responses:
+        '200':
+          description: OK
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        '200':
+          description: OK
+
+  /refunds:
+    post:
+      summary: Create a refund (full or partial)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRefund'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+    get:
+      summary: List refunds
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: paymentChargeId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: paymentIntentId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: orderId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: take
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: skip
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundList'
+
+  /refunds/{id}:
+    get:
+      summary: Get refund by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CreateRefund:
+      type: object
+      additionalProperties: false
+      required:
+        - paymentChargeId
+      properties:
+        paymentChargeId:
+          type: string
+        amount:
+          type: number
+          description: If omitted, refunds the remaining refundable amount.
+
+    Refund:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - paymentChargeId
+        - amount
+        - currency
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+        paymentChargeId:
+          type: string
+        amount:
+          type: string
+        currency:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    RefundResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - refund
+      properties:
+        refund:
+          $ref: '#/components/schemas/Refund'
+
+    RefundList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'

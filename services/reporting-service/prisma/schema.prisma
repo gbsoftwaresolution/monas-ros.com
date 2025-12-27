@@ -1,0 +1,126 @@
+// services/reporting-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SalesChannel {
+  POS
+  ONLINE
+  KIOSK
+}
+
+enum TaxType {
+  VAT
+  GST
+}
+
+model DailySalesSummary {
+  id               String       @id @default(uuid())
+  tenantId         String
+  outletId         String
+  businessDate     DateTime     @db.Date
+  channel          SalesChannel
+  currency         String
+
+  grossSales       Int
+  netSales         Int
+  discountsTotal   Int
+  taxTotal         Int
+  refundsTotal     Int
+  ordersCount      Int
+  averageOrderValue Int
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([tenantId, outletId, businessDate, channel, currency])
+  @@index([tenantId, outletId, businessDate, channel])
+  @@map("daily_sales_summaries")
+}
+
+model ItemSalesSummary {
+  id               String       @id @default(uuid())
+  tenantId         String
+  outletId         String
+  businessDate     DateTime     @db.Date
+  channel          SalesChannel
+
+  itemId           String
+  itemNameSnapshot String
+
+  qtySold          Int
+  grossSales       Int
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([tenantId, outletId, businessDate, channel, itemId])
+  @@index([tenantId, outletId, businessDate, channel])
+  @@map("item_sales_summaries")
+}
+
+model TaxSummary {
+  id            String       @id @default(uuid())
+  tenantId      String
+  outletId      String
+  businessDate  DateTime     @db.Date
+  channel       SalesChannel
+
+  taxType       TaxType
+  taxRate       String
+  taxableAmount Int
+  taxAmount     Int
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([tenantId, outletId, businessDate, channel, taxType, taxRate])
+  @@index([tenantId, outletId, businessDate, channel])
+  @@map("tax_summaries")
+}
+
+model PaymentSummary {
+  id             String       @id @default(uuid())
+  tenantId       String
+  outletId       String
+  businessDate   DateTime     @db.Date
+  channel        SalesChannel
+
+  provider       String
+  method         String
+  capturedAmount Int
+  refundedAmount Int
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([tenantId, outletId, businessDate, channel, provider, method])
+  @@index([tenantId, outletId, businessDate, channel])
+  @@map("payment_summaries")
+}
+
+model KitchenKpiSummary {
+  id                String       @id @default(uuid())
+  tenantId          String
+  outletId          String
+  businessDate      DateTime     @db.Date
+  channel           SalesChannel
+
+  avgPrepTimeSeconds Int
+  ticketsCount      Int
+  lateTicketsCount  Int
+
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([tenantId, outletId, businessDate, channel])
+  @@index([tenantId, outletId, businessDate, channel])
+  @@map("kitchen_kpi_summaries")
+}

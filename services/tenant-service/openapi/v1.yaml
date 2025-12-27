@@ -1,0 +1,204 @@
+openapi: 3.1.0
+info:
+  title: tenant-service
+  version: 1.0.0
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: OK }
+  /readyz:
+    get:
+      summary: Readiness check
+      responses:
+        '200': { description: OK }
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        '200': { description: OK }
+
+  /tenants:
+    get:
+      summary: List tenants (paginated)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/pagination.yaml#/components/schemas/PaginatedResponse'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+    post:
+      summary: Create a tenant
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201': { description: Created }
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+
+  /tenants/{id}:
+    get:
+      summary: Get tenant by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+
+  /brands:
+    get:
+      summary: List brands (paginated)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/pagination.yaml#/components/schemas/PaginatedResponse'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+    post:
+      summary: Create a brand
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201': { description: Created }
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+
+  /outlets:
+    get:
+      summary: List outlets (paginated)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/pagination.yaml#/components/schemas/PaginatedResponse'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+    post:
+      summary: Create an outlet
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201': { description: Created }
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+
+  /outlets/{id}:
+    get:
+      summary: Get outlet by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'
+
+  /outlets/{id}/settings:
+    patch:
+      summary: Update outlet settings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200': { description: OK }
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '../../../libs/contracts/common/error.yaml#/components/schemas/ApiErrorResponse'

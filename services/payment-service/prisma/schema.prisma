@@ -1,0 +1,98 @@
+// services/payment-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentIntentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  CANCELED
+}
+
+enum PaymentChargeStatus {
+  AUTHORIZED
+  CAPTURED
+  FAILED
+}
+
+enum PaymentRefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model PaymentIntent {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  // Reference-only link to order-service (no FK)
+  orderId String
+
+  amount   Decimal
+  currency String
+
+  status PaymentIntentStatus @default(CREATED)
+
+  // Provider-agnostic references only. Never store PAN/CVV/token.
+  provider         String
+  providerIntentId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  charges PaymentCharge[]
+
+  @@index([tenantId, outletId, createdAt])
+  @@index([tenantId, outletId, orderId])
+  @@index([tenantId, outletId, status, updatedAt])
+  @@index([provider, providerIntentId])
+  @@map("payment_intents")
+}
+
+model PaymentCharge {
+  id              String @id @default(uuid())
+  paymentIntentId String
+
+  amount   Decimal
+  currency String
+
+  providerChargeId String?
+  status           PaymentChargeStatus @default(AUTHORIZED)
+  createdAt        DateTime            @default(now())
+
+  intent  PaymentIntent  @relation(fields: [paymentIntentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  refunds PaymentRefund[]
+
+  @@index([paymentIntentId, createdAt])
+  @@index([providerChargeId])
+  @@index([status, createdAt])
+  @@map("payment_charges")
+}
+
+model PaymentRefund {
+  id              String @id @default(uuid())
+  paymentChargeId String
+
+  amount   Decimal
+  currency String
+
+  providerRefundId String?
+  status           PaymentRefundStatus @default(PENDING)
+  createdAt        DateTime            @default(now())
+
+  charge PaymentCharge @relation(fields: [paymentChargeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([paymentChargeId, createdAt])
+  @@index([providerRefundId])
+  @@index([status, createdAt])
+  @@map("payment_refunds")
+}

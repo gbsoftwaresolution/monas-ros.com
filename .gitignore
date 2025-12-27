@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# generated
+services/*/src/generated/prisma/
+
+# builds
+/dist/
+/build/
+/.angular/
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# env
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# test output
+coverage/

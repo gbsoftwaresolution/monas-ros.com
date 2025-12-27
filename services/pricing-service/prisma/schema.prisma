@@ -1,0 +1,56 @@
+// services/pricing-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PricingChannel {
+  POS
+  ONLINE
+  KIOSK
+}
+
+enum PriceBookStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model PriceBook {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+  channel  PricingChannel
+  status   PriceBookStatus @default(INACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items PriceBookItem[]
+
+  @@index([tenantId, outletId, channel])
+  @@index([tenantId, outletId, status])
+  @@map("pricing_price_books")
+}
+
+model PriceBookItem {
+  id          String @id @default(uuid())
+  priceBookId String
+  itemId      String
+  price       Decimal
+  currency    String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  priceBook PriceBook @relation(fields: [priceBookId], references: [id], onDelete: Cascade)
+
+  @@unique([priceBookId, itemId])
+  @@index([itemId])
+  @@map("pricing_price_book_items")
+}

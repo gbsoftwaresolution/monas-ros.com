@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+.pnpm-store/
+.angular/
+
+# generated code (e.g., Prisma client typings)
+src/generated/
+**/src/generated/
+
+# docs (canonical planning docs; not linted)
+code-docs/
+
+# empty placeholder folder for future docs
+copilot-docs/

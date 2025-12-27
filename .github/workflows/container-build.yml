@@ -1,0 +1,63 @@
+# /.github/workflows/container-build.yml
+name: Container Build (Services)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/**/Dockerfile'
+      - 'services/**/dockerfile'
+      - 'services/**/.dockerignore'
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/**/Dockerfile'
+      - 'services/**/dockerfile'
+      - 'services/**/.dockerignore'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build service images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Discover Dockerfiles
+        id: discover
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(git ls-files 'services/**/Dockerfile' 'services/**/dockerfile' || true)
+          if [ -z "$files" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No service Dockerfiles found; skipping build."
+            exit 0
+          fi
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "files<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$files" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Build (no push)
+        if: steps.discover.outputs.found == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r dockerfile; do
+            [ -n "$dockerfile" ] || continue
+            context_dir=$(dirname "$dockerfile")
+            # Tag is a local CI-only tag; no registry push.
+            image_tag="monas-ros/$(basename "$context_dir"):ci"
+
+            echo "Building $image_tag from $dockerfile (context: $context_dir)"
+            docker buildx build --pull --progress=plain --tag "$image_tag" --file "$dockerfile" "$context_dir"
+          done <<< "${{ steps.discover.outputs.files }}"

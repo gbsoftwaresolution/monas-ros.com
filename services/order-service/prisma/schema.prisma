@@ -1,0 +1,168 @@
+// services/order-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderChannel {
+  POS
+  ONLINE
+  KIOSK
+}
+
+enum OrderStatus {
+  DRAFT
+  PLACED
+  PAID
+  SENT_TO_KITCHEN
+  COMPLETED
+  CANCELED
+  REFUNDED
+}
+
+enum OrderDiscountType {
+  PERCENT
+  AMOUNT
+}
+
+enum OrderPaymentRefStatus {
+  PENDING
+  CAPTURED
+  REFUNDED
+}
+
+model Order {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  channel OrderChannel
+  status  OrderStatus @default(DRAFT)
+
+  customerName String?
+  notes        String?
+
+  currency       String
+  subtotal       Decimal @default(0)
+  discountsTotal Decimal @default(0)
+  taxTotal       Decimal @default(0)
+  grandTotal     Decimal @default(0)
+
+  placedAt   DateTime?
+  paidAt     DateTime?
+  canceledAt DateTime?
+  canceledReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lines       OrderLine[]
+  discounts   OrderDiscount[]
+  paymentRefs OrderPaymentRef[]
+
+  @@index([tenantId, outletId, status])
+  @@index([tenantId, outletId, createdAt])
+  @@map("orders")
+}
+
+model OrderLine {
+  id       String @id @default(uuid())
+  orderId  String
+  tenantId String
+  outletId String
+
+  itemId           String
+  itemNameSnapshot String
+  qty              Int
+  unitPriceSnapshot Decimal
+  lineTotal         Decimal
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order     Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  modifiers OrderLineModifier[]
+
+  @@index([orderId])
+  @@index([tenantId, outletId])
+  @@map("order_lines")
+}
+
+model OrderLineModifier {
+  id          String @id @default(uuid())
+  orderLineId String
+  modifierId  String
+
+  modifierNameSnapshot String
+  qty                 Int
+  unitPriceSnapshot   Decimal
+  lineTotal           Decimal
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orderLine OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+
+  @@index([orderLineId])
+  @@map("order_line_modifiers")
+}
+
+model OrderDiscount {
+  id      String @id @default(uuid())
+  orderId String
+
+  type            OrderDiscountType
+  value           Decimal
+  reason          String?
+  approvedByUserId String?
+  amountApplied   Decimal
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_discounts")
+}
+
+model OrderPaymentRef {
+  id      String @id @default(uuid())
+  orderId String
+
+  paymentIntentId String
+  status          OrderPaymentRefStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([paymentIntentId])
+  @@map("order_payment_refs")
+}
+
+model IdempotencyKey {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  key         String
+  route       String
+  requestHash String
+  responseBody Json
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([tenantId, outletId, key, route])
+  @@index([tenantId, outletId, expiresAt])
+  @@map("idempotency_keys")
+}
+

@@ -1,0 +1,15 @@
+node_modules/
+.pnpm-store/
+dist/
+build/
+coverage/
+.angular/
+
+# lockfiles
+pnpm-lock.yaml
+
+# docs (canonical planning docs; do not auto-format)
+code-docs/
+
+# placeholder folder
+copilot-docs/

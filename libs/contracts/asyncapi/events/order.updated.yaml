@@ -1,0 +1,5 @@
+name: OrderUpdated
+title: order.updated
+summary: Placeholder order updated event
+payload:
+  $ref: '../asyncapi.yaml#/components/schemas/EventEnvelope'

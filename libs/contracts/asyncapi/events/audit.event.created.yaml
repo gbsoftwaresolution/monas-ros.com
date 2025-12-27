@@ -1,0 +1,11 @@
+name: AuditEventCreated
+title: audit.event.created
+summary: Placeholder audit event contract
+payload:
+  allOf:
+    - $ref: '../asyncapi.yaml#/components/schemas/EventEnvelope'
+    - type: object
+      properties:
+        payload:
+          type: object
+          additionalProperties: true

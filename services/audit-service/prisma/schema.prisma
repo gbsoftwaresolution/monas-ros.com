@@ -1,0 +1,30 @@
+// services/audit-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AuditEvent {
+  id           String   @id @default(uuid())
+  tenantId     String
+  actorUserId  String?
+  action       String
+  resourceType String
+  resourceId   String?
+  payload      Json
+  occurredAt   DateTime @default(now())
+  previousHash String?
+  currentHash  String
+
+  @@index([tenantId, occurredAt])
+  @@index([tenantId, actorUserId, occurredAt])
+  @@index([tenantId, action, occurredAt])
+  @@index([tenantId, resourceType, resourceId])
+  @@map("audit_events")
+}

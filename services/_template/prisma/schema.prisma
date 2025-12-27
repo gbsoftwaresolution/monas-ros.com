@@ -1,0 +1,20 @@
+// services/_template/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Template-only model to allow Prisma Client generation.
+// Real services will replace/extend schema with their own domain models.
+model TemplateNoop {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  @@map("_template_noop")
+}

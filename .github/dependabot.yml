@@ -1,0 +1,13 @@
+# /.github/dependabot.yml
+# Baseline dependency update automation (GitHub-native).
+# Vulnerability alerts appear in the GitHub Security tab when enabled for the repo.
+
+version: 2
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'

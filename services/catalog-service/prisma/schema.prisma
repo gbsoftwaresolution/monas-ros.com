@@ -1,0 +1,243 @@
+// services/_template/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CatalogItemType {
+  FOOD
+  BEVERAGE
+}
+
+enum CatalogItemStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum CatalogSelectionType {
+  SINGLE
+  MULTI
+}
+
+enum CatalogComboStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CatalogMenuStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum CatalogLocale {
+  EN
+  AR
+}
+
+enum CatalogTranslationField {
+  NAME
+  DESCRIPTION
+}
+
+enum CatalogEntityType {
+  ITEM
+  MODIFIER_GROUP
+  MODIFIER
+  COMBO
+  MENU
+  MENU_SECTION
+}
+
+model Item {
+  id       String            @id @default(uuid())
+  tenantId String
+  outletId String
+
+  sku    String?
+  type   CatalogItemType
+  status CatalogItemStatus   @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  menuItems  MenuItem[]
+  comboItems ComboItem[]
+
+  @@index([tenantId, outletId])
+  @@index([tenantId, outletId, status])
+  @@unique([tenantId, outletId, sku])
+  @@map("catalog_items")
+}
+
+model ModifierGroup {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  selectionType CatalogSelectionType
+  min           Int
+  max           Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  modifiers Modifier[]
+
+  @@index([tenantId, outletId])
+  @@map("catalog_modifier_groups")
+}
+
+model Modifier {
+  id              String @id @default(uuid())
+  tenantId         String
+  outletId         String
+  modifierGroupId  String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  modifierGroup ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, outletId])
+  @@index([modifierGroupId])
+  @@map("catalog_modifiers")
+}
+
+model Combo {
+  id       String          @id @default(uuid())
+  tenantId String
+  outletId String
+
+  status CatalogComboStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items ComboItem[]
+
+  @@index([tenantId, outletId])
+  @@index([tenantId, outletId, status])
+  @@map("catalog_combos")
+}
+
+model ComboItem {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  comboId String
+  itemId  String
+  qty     Int
+  sortOrder Int @default(0)
+
+  combo Combo @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  item  Item  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([comboId])
+  @@index([itemId])
+  @@unique([comboId, itemId])
+  @@map("catalog_combo_items")
+}
+
+model Menu {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  version Int            @default(1)
+  status  CatalogMenuStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sections     MenuSection[]
+  versions     MenuVersion[]
+
+  @@index([tenantId, outletId])
+  @@index([tenantId, outletId, status])
+  @@map("catalog_menus")
+}
+
+model MenuSection {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  menuId    String
+  sortOrder Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  menu         Menu      @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  items        MenuItem[]
+
+  @@index([menuId])
+  @@unique([menuId, sortOrder])
+  @@map("catalog_menu_sections")
+}
+
+model MenuItem {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  menuSectionId String
+  itemId        String
+  sortOrder     Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  menuSection MenuSection @relation(fields: [menuSectionId], references: [id], onDelete: Cascade)
+  item        Item        @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([menuSectionId])
+  @@index([itemId])
+  @@unique([menuSectionId, itemId])
+  @@map("catalog_menu_items")
+}
+
+model MenuVersion {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  menuId   String
+  version  Int
+  snapshot Json
+
+  createdAt DateTime @default(now())
+
+  menu Menu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@unique([menuId, version])
+  @@index([tenantId, outletId, menuId])
+  @@map("catalog_menu_versions")
+}
+
+model Translation {
+  id       String @id @default(uuid())
+  tenantId String
+  outletId String
+
+  entityType CatalogEntityType
+  entityId   String
+  locale     CatalogLocale
+  field      CatalogTranslationField
+  value      String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, outletId, entityType, entityId, locale, field])
+  @@index([tenantId, outletId, entityType, entityId])
+  @@map("catalog_translations")
+}

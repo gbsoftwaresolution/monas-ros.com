@@ -1,0 +1,87 @@
+// services/iam-service/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum RoleScopeType {
+  TENANT
+  OUTLET
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  passwordHash String?
+  status    UserStatus @default(ACTIVE)
+  lastLoginAt DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  roles     UserRole[]
+
+  @@map("iam_users")
+}
+
+model Role {
+  id        String        @id @default(uuid())
+  name      String
+  scopeType RoleScopeType
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@unique([name, scopeType])
+  @@map("iam_roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  key         String  @unique
+  description String?
+
+  roles       RolePermission[]
+
+  @@map("iam_permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("iam_role_permissions")
+}
+
+model UserRole {
+  userId  String
+  roleId  String
+  scopeId String
+
+  user    User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role    Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@id([userId, roleId, scopeId])
+  @@index([roleId])
+  @@map("iam_user_roles")
+}

@@ -1,0 +1,45 @@
+# infra/docker-compose.yml
+# Dev-only infrastructure for local development.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: monas-ros-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-monas_ros}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - monas_ros_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional broker placeholder for later event/outbox work.
+  # Starts only when explicitly enabled:
+  #   docker compose -f infra/docker-compose.yml --profile broker up -d
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: monas-ros-rabbitmq
+    restart: unless-stopped
+    profiles:
+      - broker
+    ports:
+      - '${RABBITMQ_PORT:-5672}:5672'
+      - '${RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  monas_ros_postgres_data:

@@ -1,0 +1,5 @@
+name: OrderCreated
+title: order.created
+summary: Placeholder order created event
+payload:
+  $ref: '../asyncapi.yaml#/components/schemas/EventEnvelope'
